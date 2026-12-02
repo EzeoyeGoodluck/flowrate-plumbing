@@ -12,6 +12,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content_services import SERVICES, BY_SLUG, HEATING, PLUMBING  # noqa: E402
+from content_areas import AREA_PAGES, ALSO_COVERED  # noqa: E402
+from content_faqs import FAQ_GROUPS  # noqa: E402
 
 REPO = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/flowrate-plumbing'
 HOME = open(os.path.join(REPO, 'index.html')).read()
@@ -21,7 +23,8 @@ GOOGLE = 'https://maps.google.com/?cid=4164767496502440447'
 AREAS = ['Telford', 'Wellington', 'Shifnal', 'Bridgnorth', 'Much Wenlock', 'Shrewsbury']
 
 # Pages that exist (path relative to site root, '' = home). Links to anything else fall back.
-BUILT = {'', 'services/'} | {f'services/{s["slug"]}/' for s in SERVICES}
+BUILT = ({'', 'services/', 'areas/', 'about/', 'reviews/', 'faqs/', 'contact/'}
+         | {f'services/{s["slug"]}/' for s in SERVICES} | {f'areas/{a["slug"]}/' for a in AREA_PAGES})
 OTHER_PAGES = {'About': 'about/', 'FAQs': 'faqs/', 'Privacy policy': 'privacy-policy/', 'Cookie policy': 'cookie-policy/',
                'Terms': 'terms/', 'Sitemap': 'sitemap/', 'Reviews': 'reviews/', 'Contact': 'contact/'}
 
@@ -55,11 +58,13 @@ def home_chunk(a, b, inclusive=False):
     return HOME[i:j + (len(b) if inclusive else 0)]
 
 
-TOP = home_chunk('<!-- Utility bar -->', '<!-- Hero -->')
-REVIEWS = home_chunk('<!-- Reviews -->', '<!-- Areas + hours -->')
-CTA = home_chunk('<!-- CTA band -->', '<!-- Footer: full site map -->')
-FOOTER = home_chunk('<!-- Footer: full site map -->', '</footer>', True)
-HOME_STYLE = HOME.split('<style>', 1)[1].split('</style>', 1)[0]
+def init_chunks():
+    global TOP, REVIEWS, CTA, FOOTER, HOME_STYLE
+    TOP = home_chunk('<!-- Utility bar -->', '<!-- Hero -->')
+    REVIEWS = home_chunk('<!-- Reviews -->', '<!-- Areas + hours -->')
+    CTA = home_chunk('<!-- CTA band -->', '<!-- Footer: full site map -->')
+    FOOTER = home_chunk('<!-- Footer: full site map -->', '</footer>', True)
+    HOME_STYLE = HOME.split('<style>', 1)[1].split('</style>', 1)[0]
 
 
 def target_for(href, text, prefix):
@@ -70,7 +75,7 @@ def target_for(href, text, prefix):
         if path in BUILT:
             return prefix + path
         return '#' if fallback == '#' else prefix + fallback
-    if href.startswith('services/'):
+    if href.startswith('services/') or (not href.startswith('#') and href in BUILT):
         return prefix + href
     if href == '#top':
         return prefix or '#top'
@@ -143,8 +148,10 @@ def para(text):
 
 
 def with_links(text, prefix):
-    return re.sub(r'\{link:([a-z0-9-]+):([^}]+)\}',
+    text = re.sub(r'\{link:([a-z0-9-]+):([^}]+)\}',
                   lambda m: f'<a href="{prefix}services/{m.group(1)}/" style="color: {TEAL}; font-weight: 600">{m.group(2)}</a>', text)
+    return re.sub(r'\{page:([a-z0-9/-]*):([^}]+)\}',
+                  lambda m: f'<a href="{prefix}{m.group(1)}" style="color: {TEAL}; font-weight: 600">{m.group(2)}</a>', text)
 
 
 def checklist(items, tone='cool', cols=1):
@@ -189,9 +196,9 @@ def callout(text, tone):
 ''')
 
 
-def faq_block(faqs, heading):
+def faq_block(faqs, heading, open_first=True):
     items = ''.join(
-        f'''            <details style="border-top: 1px solid {BORDER}; padding: 4px 0"{' open' if i == 0 else ''}>
+        f'''            <details style="border-top: 1px solid {BORDER}; padding: 4px 0"{' open' if (i == 0 and open_first) else ''}>
               <summary style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; {H}; font-weight: 600; font-size: 18px; color: {NAVY}">{q}<span class="faq-plus" style="flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid {BORDER}; display: flex; align-items: center; justify-content: center">{icon(P_PLUS, NAVY, 14, 2.4)}</span></summary>
               <p style="margin: 0 0 18px; font-size: 16px; line-height: 1.7; color: {MUTED}; max-width: 680px">{a}</p>
             </details>\n''' for i, (q, a) in enumerate(faqs))
@@ -456,10 +463,284 @@ def check_all():
     return problems
 
 
+
+# ---------------------------------------------------------------- more pages
+AREA_DISTANCE = {'telford': 'Our home base', 'wellington': 'Part of Telford &amp; Wrekin', 'shifnal': 'About 5 miles east',
+                 'bridgnorth': 'About 12 miles south', 'much-wenlock': 'About 8 miles south', 'shrewsbury': 'About 14 miles west'}
+
+
+def main_with_sidebar(article, aside, label='More from Flowrate'):
+    return f"""  <!-- Main content + sidebar -->
+  <section style="padding: clamp(56px, 7vw, 96px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 56px">
+      <article style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 64px">
+{article}      </article>
+      <aside aria-label="{label}" style="flex: 1 1 300px; min-width: 0; max-width: 380px; display: flex; flex-direction: column; gap: 20px">
+{aside}      </aside>
+    </div>
+  </section>
+
+"""
+
+
+def contact_mini_card():
+    return f"""        <div style="background: {NAVY}; color: #FFFFFF; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; {H}; font-weight: 600; font-size: 20px">Need a hand?</h2>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #AEB9C7">Call or send a photo on WhatsApp for clear advice and a price.</p>
+          <a href="{PHONE_TEL}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: {ORANGE}; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 16px; border-radius: 8px">{icon(P_PHONE, '#FFFFFF', 16)}{PHONE_DISPLAY}</a>
+          <a href="{WA}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #34465E; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 16px; border-radius: 8px">{icon(P_WA, '#1FB5D8', 16)}WhatsApp</a>
+        </div>
+"""
+
+
+def link_rows(rows, cols=2):
+    """rows: (label, href, sub-label or '')"""
+    items = ''.join(
+        f"""            <li style="border-top: 1px solid #EFEDE8"><a href="{href}" class="svc-link" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; text-decoration: none"><span style="display: flex; flex-direction: column; gap: 2px"><span class="svc-title" style="{H}; font-weight: 600; font-size: 16.5px; color: {NAVY}">{label}</span>{f'<span style="font-size: 14px; color: {MUTED}">{sub}</span>' if sub else ''}</span>{icon(P_CHEV, TEAL, 16, 2.2)}</a></li>
+""" for label, href, sub in rows)
+    layout = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: 32px' if cols == 2 else ''
+    return f'<ul style="margin: 0; padding: 0; list-style: none; {layout}">\n{items}          </ul>'
+
+
+def chips(rows):
+    items = ''.join(
+        (f'<li><a href="{href}" style="display: block; background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 8px; padding: 9px 14px; font-size: 15px; color: #344054; text-decoration: none">{label}</a></li>'
+         if href else f'<li style="background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 8px; padding: 9px 14px; font-size: 15px; color: #344054">{label}</li>')
+        for label, href in rows)
+    return f'<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px">{items}</ul>'
+
+
+def build_area(a):
+    prefix = '../../'
+    hero = page_hero([('Home', prefix), ('Areas', prefix + 'areas/'), (a['name'], None)],
+                     f'Areas covered · {a["name"]}', a['h1'], a['lead'], 'WhatsApp us')
+    services = [(s['name'], f'{prefix}services/{s["slug"]}/', '') for s in SERVICES]
+    others = [(o['name'], f'{prefix}areas/{o["slug"]}/') for o in AREA_PAGES if o['slug'] != a['slug']]
+    article = (section('\n          '.join([h2(f'Plumbing and heating in {a["name"]}')] + [para(x) for x in a['paras']]))
+               + section(h2(f'Services in {a["name"]}') + '\n          ' + link_rows(services))
+               + section(h2('Nearby areas we cover') + '\n          ' + chips(others + [('All areas', f'{prefix}areas/')]))
+               + faq_block(a['faqs'], 'Common questions'))
+    aside = side_card('Areas covered', [(o['name'], f'{prefix}areas/{o["slug"]}/', NAVY) for o in AREA_PAGES if o['slug'] != a['slug']]) + contact_mini_card()
+    ld = [{'@context': 'https://schema.org', **provider(), 'areaServed': a['name'].replace('&amp;', '&')}, faq_ld(a['faqs'])]
+    write(f'areas/{a["slug"]}/index.html', wrap_page(head(a['title'], a['description'], prefix, ld), prefix, hero, main_with_sidebar(article, aside, 'More areas')))
+
+
+def build_areas_hub():
+    prefix = '../'
+    hero = page_hero([('Home', prefix), ('Areas', None)], 'Areas covered', 'Areas we cover around Telford',
+                     'We&#39;re based in Telford and cover homes within about 20 miles, across Telford &amp; Wrekin and the surrounding Shropshire towns and villages.',
+                     'WhatsApp us')
+    cards_html = ''.join(
+        f"""            <a href="{prefix}areas/{a['slug']}/" class="svc-link" style="background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 12px; padding: 24px; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+              <span style="display: flex; flex-direction: column; gap: 4px"><span class="svc-title" style="{H}; font-weight: 600; font-size: 20px; color: {NAVY}">{a['name']}</span><span style="font-size: 14.5px; color: {MUTED}">{AREA_DISTANCE[a['slug']]}</span></span>
+              {icon(P_CHEV, TEAL, 18, 2.2)}
+            </a>
+""" for a in AREA_PAGES)
+    main = f"""  <!-- Areas -->
+  <section style="padding: clamp(56px, 7vw, 96px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
+{section(h2('Main areas') + chr(10) + '          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">' + chr(10) + cards_html + '          </div>')}{section(h2('We also cover') + chr(10) + '          ' + chips([(t, None) for t in ALSO_COVERED]) + chr(10) + '          ' + para('And the towns and villages in between. If you&#39;re within about 20 miles of Telford, we can usually help.'))}{callout('Not sure if we cover you? Call <a href="' + PHONE_TEL + '">' + PHONE_DISPLAY + '</a> or send your postcode on <a href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a>.', 'info')}    </div>
+  </section>
+
+"""
+    write('areas/index.html', wrap_page(head('Areas We Cover | Plumber &amp; Heating Engineer near Telford | Flowrate',
+                                             'Flowrate covers Telford and around 20 miles, including Wellington, Shifnal, Bridgnorth, Much Wenlock and Shrewsbury. Call 07982 303749.',
+                                             prefix, [{'@context': 'https://schema.org', **provider(), 'areaServed': [a['name'] for a in AREA_PAGES] + ALSO_COVERED}]),
+                                        prefix, hero, main))
+
+
+def build_about():
+    prefix = '../'
+    hero = page_hero([('Home', prefix), ('About', None)], 'About Flowrate', 'Local, honest gas, heating &amp; plumbing',
+                     'Flowrate Plumbing &amp; Heating Solutions is a Gas Safe registered heating engineer and plumber based in Telford, looking after homes and landlords across Telford and Shropshire.',
+                     'WhatsApp us')
+    article = (section('\n          '.join([h2('Who we are'),
+                                             para('We&#39;re a local business based in Telford, covering homes within about 20 miles. We install, service and repair boilers, sort out heating problems, carry out landlord gas safety checks and take on plumbing jobs of all sizes.'),
+                                             para('Most of our work comes from word of mouth and repeat customers, and our Google reviews say the same things again and again: punctual, professional and clear about what&#39;s being done.')]))
+               + section(h2('How we work') + '\n          ' + checklist([
+                   'A clear price agreed before any work starts',
+                   'Everything explained in plain English, with photos or videos of the work where helpful',
+                   'Honest advice, including when a repair makes more sense than a replacement',
+                   'Turning up when we say we will, and leaving your home tidy',
+                   'No extra work without your go-ahead',
+               ]))
+               + section('\n          '.join([h2('Registered and insured'),
+                                             para('All our gas work is carried out by a Gas Safe registered engineer, and we hold £1 million public liability insurance. You can check any gas engineer on the <a href="https://www.gassaferegister.co.uk" target="_blank" rel="noopener" style="color: ' + TEAL + '; font-weight: 600">Gas Safe Register</a>.')]))
+               + section('\n          '.join([h2('Opening hours'),
+                                             para('Monday to Friday, 9am to 5pm. Send a WhatsApp message at any time and we&#39;ll reply during working hours.')])))
+    aside = service_sidebar(prefix)
+    write('about/index.html', wrap_page(head('About Flowrate | Gas Safe Plumber &amp; Heating Engineer in Telford',
+                                             'Flowrate Plumbing &amp; Heating Solutions: a Gas Safe registered, fully insured heating engineer and plumber based in Telford, rated 5.0 on Google.',
+                                             prefix, [{'@context': 'https://schema.org', **provider(), 'areaServed': AREAS}]),
+                                        prefix, hero, main_with_sidebar(article, aside)))
+
+
+def build_reviews():
+    prefix = '../'
+    hero = page_hero([('Home', prefix), ('Reviews', None)], 'Reviews', 'Customer reviews',
+                     'Flowrate is rated 5.0 out of 5 on Google from 10 reviews. Here&#39;s what local customers say, and where to read the rest.',
+                     'WhatsApp us')
+    topics = ['Honest pricing', 'Thoroughness', 'Clear explanations', 'Quick response', 'Efficiency', 'Reliability']
+    main = f"""  <!-- Rating summary -->
+  <section style="padding: clamp(56px, 7vw, 96px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 20px">
+      <div style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 20px">
+          <span style="{H}; font-weight: 600; font-size: 64px; line-height: 1; letter-spacing: -0.03em; color: {NAVY}">5.0</span>
+          <span style="display: flex; flex-direction: column; gap: 6px"><span role="img" aria-label="Rated 5 out of 5" style="display: inline-flex; gap: 3px">{STAR * 5}</span><span style="font-size: 15px; color: {MUTED}">Based on 10 Google reviews</span></span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px">
+          <a href="{GOOGLE}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px; background: {NAVY}; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 18px; border-radius: 8px">Read all reviews on Google</a>
+          <a href="{GOOGLE}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #D0D5DD; color: #101828; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 8px">Leave a review</a>
+        </div>
+      </div>
+      <div style="flex: 1.4 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; {H}; font-weight: 600; font-size: 22px; color: {NAVY}">What customers mention most</h2>
+        {chips([(t, None) for t in topics])}
+        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: {MUTED}">Themes Google picks out from our reviews. Had work done by us? A review on Google helps other local customers find us.</p>
+      </div>
+    </div>
+  </section>
+
+"""
+    reviews = localise(REVIEWS, prefix)
+    page_html = wrap_page(head('Customer Reviews | Rated 5.0 on Google | Flowrate Plumbing &amp; Heating',
+                               'Flowrate Plumbing &amp; Heating Solutions is rated 5.0 on Google from 10 reviews. Read what customers in Telford and Shropshire say.',
+                               prefix, [{'@context': 'https://schema.org', **provider(), 'sameAs': [GOOGLE]}]),
+                          prefix, hero, main)
+    # Use the reviews section as the page's main list; drop its duplicate heading link styling only.
+    write('reviews/index.html', page_html.replace('Rated 5.0 by local customers', 'What customers say', 1))
+
+
+def build_faqs():
+    prefix = '../'
+    hero = page_hero([('Home', prefix), ('FAQs', None)], 'FAQs', 'Frequently asked questions',
+                     'Quick answers about booking, gas safety, boilers, landlord certificates and plumbing. Can&#39;t find what you need? Just ask.',
+                     'Ask on WhatsApp')
+    article = ''.join(faq_block([(q, with_links(a, prefix)) for q, a in qs], title, i == 0) for i, (title, qs) in enumerate(FAQ_GROUPS))
+    aside = contact_mini_card() + service_sidebar(prefix)
+    all_q = [(q, a) for _, qs in FAQ_GROUPS for q, a in qs]
+    write('faqs/index.html', wrap_page(head('FAQs | Boilers, Gas Safety &amp; Plumbing Questions | Flowrate Telford',
+                                            'Answers to common questions about boiler servicing, repairs, gas safety, landlord certificates and plumbing in Telford and Shropshire.',
+                                            prefix, [faq_ld(all_q)]),
+                                       prefix, hero, main_with_sidebar(article, aside)))
+
+
+CONTACT_JS = """<script>
+(function () {
+  var form = document.getElementById('cb-form');
+  var done = document.getElementById('cb-done');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = new FormData(form);
+    var lines = ["Hi, I'd like a call back from Flowrate.",
+      'Job: ' + d.get('job'), 'Name: ' + d.get('name'), 'Phone: ' + d.get('phone')];
+    if (d.get('postcode')) lines.push('Postcode: ' + d.get('postcode'));
+    if (d.get('message')) lines.push('Details: ' + d.get('message'));
+    window.open('https://wa.me/447982303749?text=' + encodeURIComponent(lines.join('\\n')), '_blank');
+    form.hidden = true; done.hidden = false;
+  });
+  document.getElementById('cb-again').addEventListener('click', function () {
+    form.reset(); done.hidden = true; form.hidden = false;
+  });
+})();
+</script>
+"""
+
+
+def build_contact():
+    prefix = '../'
+    hero = page_hero([('Home', prefix), ('Contact', None)], 'Contact', 'Get in touch',
+                     'Call or send a WhatsApp message for advice or a price. Photos of the problem help us give you a quicker, clearer answer.',
+                     'WhatsApp us')
+    field = 'font: inherit; font-size: 16px; color: #101828; background: #FFFFFF; border: 1px solid #D0D5DD; border-radius: 8px; padding: 12px 14px; width: 100%; box-sizing: border-box'
+    label = f'font-size: 14px; font-weight: 500; color: #344054'
+    opts = ''.join(f'<option>{o}</option>' for o in ['Boiler service', 'Boiler repair', 'New boiler', 'Central heating', 'Landlord gas safety certificate', 'Leak', 'Other plumbing'])
+    def ways(ic, title, value, href=None, ext=False):
+        val = f'<a href="{href}"{" target=\"_blank\" rel=\"noopener\"" if ext else ""} style="color: {NAVY}; text-decoration: none; font-weight: 600; font-size: 17px">{value}</a>' if href else f'<span style="color: {NAVY}; font-weight: 600; font-size: 17px">{value}</span>'
+        return f"""            <div style="display: flex; gap: 14px; align-items: flex-start; padding: 18px 0; border-top: 1px solid #EFEDE8">
+              <span style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; background: #E6F4F7; display: flex; align-items: center; justify-content: center">{icon(ic, TEAL, 20, 2)}</span>
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #5B6472">{title}</span>{val}</span>
+            </div>
+"""
+    main = f"""  <!-- Contact -->
+  <section style="padding: clamp(56px, 7vw, 96px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px">
+      <div style="flex: 1 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 16px; padding: 28px 32px 14px">
+        <h2 style="margin: 0 0 6px; {H}; font-weight: 600; font-size: 24px; color: {NAVY}">Contact details</h2>
+{ways(P_PHONE, 'Call', PHONE_DISPLAY, PHONE_TEL)}{ways(P_WA, 'WhatsApp', 'Send a message or photos', WA, True)}{ways('<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>', 'Opening hours', 'Monday – Friday, 9am – 5pm')}{ways('<path d="M12 22s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z"></path><circle cx="12" cy="10" r="2.5"></circle>', 'Based in', 'Telford, Shropshire · covering 20 miles')}{ways('<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"></path>', 'Google Business profile', 'Flowrate on Google Maps', GOOGLE, True)}      </div>
+      <div style="flex: 1.3 1 440px; min-width: 0; background: #FFFFFF; border: 1px solid {BORDER}; border-top: 3px solid {ORANGE}; border-radius: 16px; padding: 28px 32px 32px">
+        <form id="cb-form" style="display: flex; flex-direction: column; gap: 16px; margin: 0">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <h2 style="margin: 0; {H}; font-weight: 600; font-size: 24px; color: {NAVY}">Request a call back</h2>
+            <p style="margin: 0; font-size: 15px; line-height: 1.55; color: {MUTED}">Fill this in and press send. WhatsApp will open with your details ready to send to us.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-job" style="{label}">What do you need?</label><select id="cb-job" name="job" style="{field}">{opts}</select></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px">
+            <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px"><label for="cb-name" style="{label}">Name</label><input id="cb-name" name="name" type="text" autocomplete="name" required style="{field}"></div>
+            <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px"><label for="cb-phone" style="{label}">Phone</label><input id="cb-phone" name="phone" type="tel" autocomplete="tel" required style="{field}"></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-postcode" style="{label}">Postcode</label><input id="cb-postcode" name="postcode" type="text" autocomplete="postal-code" style="{field}"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-msg" style="{label}">Details <span style="font-weight: 400; color: #6B7280">(optional)</span></label><textarea id="cb-msg" name="message" rows="4" style="{field}; resize: vertical"></textarea></div>
+          <button type="submit" class="btn" style="font: inherit; font-size: 16px; font-weight: 600; color: #FFFFFF; background: {ORANGE}; border: 0; border-radius: 8px; padding: 16px 24px; cursor: pointer">Send via WhatsApp</button>
+        </form>
+        <div id="cb-done" hidden style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px 0">
+          <h2 style="margin: 0; {H}; font-weight: 600; font-size: 24px; color: {NAVY}">Thank you</h2>
+          <p style="margin: 0; font-size: 16px; line-height: 1.6; color: {MUTED}">Press send in WhatsApp and we&#39;ll call you back during working hours. For anything urgent, call <a href="{PHONE_TEL}" style="color: {NAVY}; font-weight: 600">{PHONE_DISPLAY}</a>.</p>
+          <button type="button" id="cb-again" style="font: inherit; font-size: 15px; font-weight: 600; color: {NAVY}; background: #FFFFFF; border: 1px solid #D0D5DD; border-radius: 8px; padding: 11px 18px; cursor: pointer">Start again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+"""
+    page_html = wrap_page(head('Contact Flowrate | Plumber &amp; Heating Engineer in Telford | 07982 303749',
+                               'Call 07982 303749 or send a WhatsApp message to Flowrate Plumbing &amp; Heating Solutions, Telford. Open Monday to Friday, 9am to 5pm.',
+                               prefix, [{'@context': 'https://schema.org', **provider(), 'openingHours': 'Mo-Fr 09:00-17:00'}]),
+                          prefix, hero, main)
+    write('contact/index.html', page_html.replace('</body>', CONTACT_JS + '</body>', 1))
+
+
+def patch_home():
+    """Point the homepage's menu, footer and area list at the real pages and drop the legal links."""
+    global HOME
+    h = HOME
+    h = re.sub(r'\s*<span style="display: flex; flex-wrap: wrap; gap: 8px 24px">\s*<a href="#"[^>]*>Privacy policy</a>.*?</span>', '', h, flags=re.S)
+    top = home_chunk_from(h, '<!-- Utility bar -->', '<!-- Hero -->')
+    h = h.replace(top, localise(top, ''), 1)
+    foot = home_chunk_from(h, '<!-- Footer: full site map -->', '</footer>', True)
+    h = h.replace(foot, localise(foot, ''), 1)
+    chip = '<li style="background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 8px; padding: 9px 14px; font-size: 15px; color: #344054">{t}</li>'
+    linked = '<li><a href="areas/{s}/" style="display: block; background: #FFFFFF; border: 1px solid #E7E5E0; border-radius: 8px; padding: 9px 14px; font-size: 15px; color: #344054; text-decoration: none">{t}</a></li>'
+    for a in AREA_PAGES:
+        h = h.replace(chip.format(t=a['name']), linked.format(s=a['slug'], t=a['name']))
+    marker = "Not sure if you're covered? Just ask.</p>"
+    if marker in h and 'href="areas/" style="align-self' not in h:
+        h = h.replace(marker, marker + f'\n        <a href="areas/" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none">See all areas we cover {icon("<path d=\"M5 12h14M13 6l6 6-6 6\"></path>", TEAL, 16, 2.2)}</a>', 1)
+    HOME = h
+    open(os.path.join(REPO, 'index.html'), 'w').write(h)
+    WRITTEN.append('index.html')
+
+
+def home_chunk_from(h, a, b, inclusive=False):
+    i = h.index(a)
+    j = h.index(b, i)
+    return h[i:j + (len(b) if inclusive else 0)]
+
+
 if __name__ == '__main__':
+    patch_home()
+    init_chunks()
     for s in SERVICES:
         build_service(s)
     build_services_hub()
+    for a in AREA_PAGES:
+        build_area(a)
+    build_areas_hub()
+    build_about()
+    build_reviews()
+    build_faqs()
+    build_contact()
     probs = check_all()
     print('pages written:', len(WRITTEN))
     for w in WRITTEN:
