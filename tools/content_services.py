@@ -320,6 +320,11 @@ SERVICES = [
                 'Heated towel rails and radiators',
                 'Final connections and testing for leaks',
             ]},
+            {'type': 'beforeafter', 'h2': 'Before and after',
+             'before': 'assets/work/bathroom-before.jpg', 'after': 'assets/work/bathroom-after.jpg',
+             'alt_before': 'Before: water-damaged wood-effect vanity unit with a stained, swollen front',
+             'alt_after': 'After: new gloss grey vanity unit with a square basin, chrome tap and back-to-wall toilet',
+             'text': 'A recent refit: the old vanity unit had been damaged by a leak, so we replaced it with a new gloss grey unit, basin, tap and back-to-wall toilet. Drag the slider to compare.'},
             {'type': 'steps', 'h2': 'How a bathroom project works', 'steps': [
                 ('Plan and price', 'We talk through the layout and what you want, then give you a clear quote.'),
                 ('First fix', 'We run the new pipework before walls and floors are finished.'),

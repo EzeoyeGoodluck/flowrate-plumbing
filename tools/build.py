@@ -219,8 +219,32 @@ def video_frame(src, poster, label, max_w=320):
             f'style="display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover"></video></div>')
 
 
+
+P_SWAP = '<path d="M8 7l-4 5 4 5M16 7l4 5-4 5"></path>'
+
+
+def before_after(before, after, alt_before, alt_after, max_w=560):
+    img = 'position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover'
+    pill = 'position: absolute; top: 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #FFFFFF; pointer-events: none'
+    return (f'<div class="ba-slider" style="--pos: 50%; position: relative; width: 100%; max-width: {max_w}px; aspect-ratio: 1 / 1; '
+            f'border-radius: 16px; overflow: hidden; background: {NAVY}; box-shadow: 0 20px 48px rgba(15,27,45,0.14)">'
+            f'<img src="{after}" alt="{alt_after}" loading="lazy" style="{img}">'
+            f'<img src="{before}" alt="{alt_before}" loading="lazy" style="{img}; clip-path: inset(0 calc(100% - var(--pos)) 0 0)">'
+            f'<span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: var(--pos); width: 3px; margin-left: -1.5px; background: #FFFFFF; pointer-events: none"></span>'
+            f'<span aria-hidden="true" style="position: absolute; top: 50%; left: var(--pos); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; '
+            f'background: #FFFFFF; box-shadow: 0 4px 14px rgba(15,27,45,0.3); display: flex; align-items: center; justify-content: center; pointer-events: none">{icon(P_SWAP, NAVY, 20, 2.4)}</span>'
+            f'<span aria-hidden="true" style="{pill}; left: 14px; background: rgba(15,27,45,0.85)">Before</span>'
+            f'<span aria-hidden="true" style="{pill}; right: 14px; background: {ORANGE}">After</span>'
+            f'<input type="range" min="0" max="100" value="50" aria-label="Drag to compare before and after" '
+            f'style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y">'
+            f'</div>')
+
+
 def render_section(sec, prefix):
     t = sec['type']
+    if t == 'beforeafter':
+        slider = before_after(prefix + sec['before'], prefix + sec['after'], sec['alt_before'], sec['alt_after'], 520)
+        return section(h2(sec['h2']) + '\n          ' + slider + '\n          ' + para(with_links(sec['text'], prefix)))
     if t == 'video':
         frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 300)
         return section(h2(sec['h2']) + f"""
@@ -346,7 +370,15 @@ def faq_ld(faqs):
                             'acceptedAnswer': {'@type': 'Answer', 'text': strip_tags(a).replace('&#39;', "'")}} for q, a in faqs]}
 
 
+def add_slider_script(content, path):
+    tag = f'<script src="{"../" * path.count("/")}assets/before-after.js" defer></script>'
+    if 'class="ba-slider"' in content and 'before-after.js' not in content:
+        content = content.replace('</body>', tag + '\n</body>', 1)
+    return content
+
+
 def write(path, content):
+    content = add_slider_script(content, path)
     full = os.path.join(REPO, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     open(full, 'w').write(content)
@@ -715,22 +747,42 @@ def build_contact():
     write('contact/index.html', page_html.replace('</body>', CONTACT_JS + '</body>', 1))
 
 
-HOME_WORK = """  <!-- Recent work -->
-  <section id="work" style="background: #FFFFFF; border-top: 1px solid #E7E5E0; padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 64px)">
-    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px">
-      <div style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px; max-width: 600px">
-        <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #08708A">Recent work</span>
-        <h2 style="margin: 0; font-family: 'Inter Tight', Inter, sans-serif; font-weight: 600; font-size: clamp(30px, 3.2vw, 42px); line-height: 1.15; letter-spacing: -0.02em; color: #0F1B2D">A new Baxi boiler installation</h2>
-        <p style="margin: 0; font-size: 16.5px; line-height: 1.7; color: #475467">A recent job: a new Baxi boiler fitted with neat copper pipework and a magnetic filter to keep the system free of sludge.</p>
-        CHECKLIST
-        <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px">
-          <a href="services/boiler-installation/" style="display: inline-flex; align-items: center; gap: 8px; background: #0F1B2D; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 20px; border-radius: 8px">About boiler installation</a>
-          <a href="tel:+447982303749" style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #D0D5DD; color: #101828; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 20px; border-radius: 8px">Get a quote: 07982 303749</a>
+BATH_BEFORE_ALT = 'Before: water-damaged wood-effect vanity unit with a stained, swollen front'
+BATH_AFTER_ALT = 'After: new gloss grey vanity unit with a square basin, chrome tap and back-to-wall toilet'
+
+
+def work_card(media, title, text, link_href, link_text):
+    return f"""        <div style="flex: FLEX; min-width: 0; background: #F8F7F4; border: 1px solid {BORDER}; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px">
+          {media}
+          <div style="align-self: stretch; display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; {H}; font-weight: 600; font-size: 20px; color: {NAVY}">{title}</h3>
+            <p style="margin: 0; font-size: 15.5px; line-height: 1.6; color: {MUTED}">{text}</p>
+            <a href="{link_href}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none; padding-top: 4px">{link_text} {icon('<path d="M5 12h14M13 6l6 6-6 6"></path>', TEAL, 16, 2.2)}</a>
+          </div>
         </div>
+"""
+
+
+def home_work_block():
+    bath = work_card(before_after('assets/work/bathroom-before.jpg', 'assets/work/bathroom-after.jpg', BATH_BEFORE_ALT, BATH_AFTER_ALT, 560),
+                     'Bathroom refit', 'A water-damaged vanity unit swapped for a new gloss grey unit, with a new basin, tap and back-to-wall toilet. Drag the slider to compare.',
+                     'services/bathroom-renovations/', 'About bathroom renovations').replace('FLEX', '1.3 1 420px')
+    boiler = work_card(video_frame('assets/work/boiler-install.mp4', 'assets/work/boiler-install-poster.jpg',
+                                   'Video of a recent Baxi boiler installation by Flowrate', 310),
+                       'New Baxi boiler', 'Neat copper pipework and a magnetic filter to keep the system free of sludge.',
+                       'services/boiler-installation/', 'About boiler installation').replace('FLEX', '1 1 300px')
+    return f"""  <!-- Recent work -->
+  <section id="work" style="background: #FFFFFF; border-top: 1px solid {BORDER}; padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {TEAL}">Recent work</span>
+          <h2 style="margin: 0; {H}; font-weight: 600; font-size: clamp(30px, 3.2vw, 42px); line-height: 1.15; letter-spacing: -0.02em; color: {NAVY}">Recent jobs</h2>
+        </div>
+        <a href="tel:+447982303749" style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #D0D5DD; color: #101828; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 20px; border-radius: 8px">Get a quote: 07982 303749</a>
       </div>
-      <div style="flex: 1 1 280px; display: flex; justify-content: center">
-        VIDEO
-      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px">
+{bath}{boiler}      </div>
     </div>
   </section>
 
@@ -738,14 +790,14 @@ HOME_WORK = """  <!-- Recent work -->
 
 
 def add_home_work(h):
+    block = home_work_block()
     if '<!-- Recent work -->' in h:
-        return h
-    block = (HOME_WORK.replace('CHECKLIST', checklist(['Neat, clipped copper pipework', 'Magnetic filter to protect the system', 'Fitted, tested and registered']))
-             .replace('VIDEO', video_frame('assets/work/boiler-install.mp4', 'assets/work/boiler-install-poster.jpg',
-                                           'Video of a recent Baxi boiler installation by Flowrate', 340)))
-    assert h.count('  <!-- Reviews -->') == 1
-    return h.replace('  <!-- Reviews -->', block + '  <!-- Reviews -->', 1)
-
+        i = h.index('  <!-- Recent work -->')
+        j = h.index('  <!-- Reviews -->', i)
+        h = h[:i] + block + h[j:]
+    else:
+        h = h.replace('  <!-- Reviews -->', block + '  <!-- Reviews -->', 1)
+    return h
 
 def patch_home():
     """Point the homepage's menu, footer and area list at the real pages and drop the legal links."""
@@ -763,7 +815,7 @@ def patch_home():
     marker = "Not sure if you're covered? Just ask.</p>"
     if marker in h and 'href="areas/" style="align-self' not in h:
         h = h.replace(marker, marker + f'\n        <a href="areas/" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none">See all areas we cover {icon("<path d=\"M5 12h14M13 6l6 6-6 6\"></path>", TEAL, 16, 2.2)}</a>', 1)
-    h = add_home_work(h)
+    h = add_slider_script(add_home_work(h), 'index.html')
     HOME = h
     open(os.path.join(REPO, 'index.html'), 'w').write(h)
     WRITTEN.append('index.html')
