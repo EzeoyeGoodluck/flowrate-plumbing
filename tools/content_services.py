@@ -40,6 +40,10 @@ SERVICES = [
                 'The pressure keeps dropping',
                 'It makes banging or gurgling noises',
             ], 'after': 'Not every old boiler needs replacing. If a repair makes more sense, we&#39;ll tell you. See {link:boiler-repairs:boiler repairs}.'},
+            {'type': 'video', 'h2': 'A recent installation',
+             'text': 'A new Baxi boiler we fitted recently, with neat copper pipework and a magnetic filter to keep the system free of sludge.',
+             'src': 'assets/work/boiler-install.mp4', 'poster': 'assets/work/boiler-install-poster.jpg',
+             'label': 'Video of a recent Baxi boiler installation by Flowrate'},
             {'type': 'steps', 'h2': 'How it works', 'steps': [
                 ('Get in touch', 'Call or WhatsApp us, ideally with a photo of your current boiler.'),
                 ('Survey and price', 'We visit, recommend the right boiler and give you a clear price.'),

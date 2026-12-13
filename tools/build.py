@@ -212,8 +212,22 @@ def section(inner, gap=20):
 '''
 
 
+def video_frame(src, poster, label, max_w=320):
+    return (f'<div style="width: 100%; max-width: {max_w}px; border-radius: 20px; overflow: hidden; background: {NAVY}; '
+            f'box-shadow: 0 20px 48px rgba(15,27,45,0.18)">'
+            f'<video src="{src}" poster="{poster}" autoplay muted loop playsinline controls preload="metadata" aria-label="{label}" '
+            f'style="display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover"></video></div>')
+
+
 def render_section(sec, prefix):
     t = sec['type']
+    if t == 'video':
+        frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 300)
+        return section(h2(sec['h2']) + f"""
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px">
+            {frame}
+            <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 14px">{para(with_links(sec['text'], prefix))}</div>
+          </div>""")
     if t == 'callout':
         return callout(with_links(sec['text'], prefix), sec.get('tone', 'info'))
     parts = [h2(sec['h2'])] if sec.get('h2') else []
@@ -701,6 +715,38 @@ def build_contact():
     write('contact/index.html', page_html.replace('</body>', CONTACT_JS + '</body>', 1))
 
 
+HOME_WORK = """  <!-- Recent work -->
+  <section id="work" style="background: #FFFFFF; border-top: 1px solid #E7E5E0; padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px">
+      <div style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px; max-width: 600px">
+        <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #08708A">Recent work</span>
+        <h2 style="margin: 0; font-family: 'Inter Tight', Inter, sans-serif; font-weight: 600; font-size: clamp(30px, 3.2vw, 42px); line-height: 1.15; letter-spacing: -0.02em; color: #0F1B2D">A new Baxi boiler installation</h2>
+        <p style="margin: 0; font-size: 16.5px; line-height: 1.7; color: #475467">A recent job: a new Baxi boiler fitted with neat copper pipework and a magnetic filter to keep the system free of sludge.</p>
+        CHECKLIST
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px">
+          <a href="services/boiler-installation/" style="display: inline-flex; align-items: center; gap: 8px; background: #0F1B2D; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 20px; border-radius: 8px">About boiler installation</a>
+          <a href="tel:+447982303749" style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #D0D5DD; color: #101828; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 20px; border-radius: 8px">Get a quote: 07982 303749</a>
+        </div>
+      </div>
+      <div style="flex: 1 1 280px; display: flex; justify-content: center">
+        VIDEO
+      </div>
+    </div>
+  </section>
+
+"""
+
+
+def add_home_work(h):
+    if '<!-- Recent work -->' in h:
+        return h
+    block = (HOME_WORK.replace('CHECKLIST', checklist(['Neat, clipped copper pipework', 'Magnetic filter to protect the system', 'Fitted, tested and registered']))
+             .replace('VIDEO', video_frame('assets/work/boiler-install.mp4', 'assets/work/boiler-install-poster.jpg',
+                                           'Video of a recent Baxi boiler installation by Flowrate', 340)))
+    assert h.count('  <!-- Reviews -->') == 1
+    return h.replace('  <!-- Reviews -->', block + '  <!-- Reviews -->', 1)
+
+
 def patch_home():
     """Point the homepage's menu, footer and area list at the real pages and drop the legal links."""
     global HOME
@@ -717,6 +763,7 @@ def patch_home():
     marker = "Not sure if you're covered? Just ask.</p>"
     if marker in h and 'href="areas/" style="align-self' not in h:
         h = h.replace(marker, marker + f'\n        <a href="areas/" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none">See all areas we cover {icon("<path d=\"M5 12h14M13 6l6 6-6 6\"></path>", TEAL, 16, 2.2)}</a>', 1)
+    h = add_home_work(h)
     HOME = h
     open(os.path.join(REPO, 'index.html'), 'w').write(h)
     WRITTEN.append('index.html')
