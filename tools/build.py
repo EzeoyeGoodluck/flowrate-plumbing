@@ -470,8 +470,8 @@ def build_service(s):
     <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 56px">
       <article style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 64px">
 {article}      </article>
-      <aside aria-label="More services" style="flex: 1 1 300px; min-width: 0; max-width: 380px; display: flex; flex-direction: column; gap: 20px">
-{service_sidebar(prefix, s['slug'])}      </aside>
+      <aside aria-label="More services" style="flex: 1 1 300px; min-width: 0; max-width: 380px; align-self: stretch; display: flex; flex-direction: column; gap: 20px">
+{service_sidebar(prefix, s['slug'])}{sticky_contact()}      </aside>
     </div>
   </section>
 
@@ -590,12 +590,17 @@ def main_with_sidebar(article, aside, label='More from Flowrate'):
     <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 56px">
       <article style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 64px">
 {article}      </article>
-      <aside aria-label="{label}" style="flex: 1 1 300px; min-width: 0; max-width: 380px; display: flex; flex-direction: column; gap: 20px">
-{aside}      </aside>
+      <aside aria-label="{label}" style="flex: 1 1 300px; min-width: 0; max-width: 380px; align-self: stretch; display: flex; flex-direction: column; gap: 20px">
+{aside}{sticky_contact()}      </aside>
     </div>
   </section>
 
 """
+
+
+def sticky_contact():
+    # stays in view while scrolling, so the right-hand column never sits empty
+    return '        <div style="position: sticky; top: 24px">\n' + contact_mini_card() + '        </div>\n'
 
 
 def contact_mini_card():
@@ -635,7 +640,7 @@ def build_area(a):
                + section(h2(f'Services in {a["name"]}') + '\n          ' + link_rows(services))
                + section(h2('Nearby areas we cover') + '\n          ' + chips(others + [('All areas', f'{prefix}areas/')]))
                + faq_block(a['faqs'], 'Common questions'))
-    aside = side_card('Areas covered', [(o['name'], f'{prefix}areas/{o["slug"]}/', NAVY) for o in AREA_PAGES if o['slug'] != a['slug']]) + contact_mini_card()
+    aside = side_card('Areas covered', [(o['name'], f'{prefix}areas/{o["slug"]}/', NAVY) for o in AREA_PAGES if o['slug'] != a['slug']])
     ld = [{'@context': 'https://schema.org', **provider(), 'areaServed': a['name'].replace('&amp;', '&')}, faq_ld(a['faqs'])]
     write(f'areas/{a["slug"]}/index.html', wrap_page(head(a['title'], a['description'], prefix, ld), prefix, hero, main_with_sidebar(article, aside, 'More areas')))
 
@@ -734,7 +739,7 @@ def build_faqs():
                      'Quick answers about booking, gas safety, boilers, landlord certificates and plumbing. Can&#39;t find what you need? Just ask.',
                      'Ask on WhatsApp')
     article = ''.join(faq_block([(q, with_links(a, prefix)) for q, a in qs], title, i == 0) for i, (title, qs) in enumerate(FAQ_GROUPS))
-    aside = contact_mini_card() + service_sidebar(prefix)
+    aside = service_sidebar(prefix)
     all_q = [(q, a) for _, qs in FAQ_GROUPS for q, a in qs]
     write('faqs/index.html', wrap_page(head('FAQs | Boilers, Gas Safety &amp; Plumbing Questions | Flowrate Telford',
                                             'Answers to common questions about boiler servicing, repairs, gas safety, landlord certificates and plumbing in Telford and Shropshire.',
