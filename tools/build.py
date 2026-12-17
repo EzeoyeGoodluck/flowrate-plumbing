@@ -224,6 +224,21 @@ def video_frame(src, poster, label, max_w=320):
 
 
 
+def video_photo(n, src, poster, label, prefix, ratio='4 / 5'):
+    return (f'<button type="button" data-video-open="vm-{n}" aria-label="Play the video: {label}" '
+             f'style="position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: pointer; border-radius: 16px; overflow: hidden; background: {NAVY}">'
+             + photo_img(n, prefix, f'display: block; width: 100%; height: auto; aspect-ratio: {ratio}; object-fit: cover')
+             + f'<span style="position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 10px; background: rgba(15,27,45,0.88); color: #FFFFFF; font: 600 14px Inter, sans-serif; padding: 9px 14px 9px 10px; border-radius: 999px">'
+             f'<span style="width: 26px; height: 26px; border-radius: 50%; background: {ORANGE}; display: inline-flex; align-items: center; justify-content: center">'
+             f'<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4v16l13-8z"></path></svg></span>Watch the video</span></button>'
+             f'<div id="vm-{n}" class="video-modal" role="dialog" aria-modal="true" aria-label="{label}" '
+             f'style="display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(15,27,45,0.88); align-items: center; justify-content: center; padding: 20px">'
+             f'<div style="position: relative; width: min(360px, 100%)">'
+             f'<button type="button" data-video-close aria-label="Close video" style="position: absolute; top: -48px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #FFFFFF; color: {NAVY}; font: 600 22px Inter, sans-serif; cursor: pointer">&#215;</button>'
+             f'<video src="{src}" poster="{poster}" controls playsinline preload="none" '
+             f'style="display: block; width: 100%; max-height: 80vh; aspect-ratio: 9 / 16; border-radius: 16px; background: #000"></video></div></div>')
+
+
 def photo_src(n, prefix):
     return f'{prefix}assets/work/photos/{PHOTOS[n][0]}.jpg'
 
@@ -280,19 +295,7 @@ def render_section(sec, prefix):
         return section(h2(sec['h2']) + '\n          ' + slider + '\n          ' + para(with_links(sec['text'], prefix)))
     if t == 'video':
         if sec.get('photo'):
-            n = sec['photo']
-            frame = (f'<button type="button" data-video-open="vm-{n}" aria-label="Play the video: {sec["label"]}" '
-                     f'style="position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: pointer; border-radius: 16px; overflow: hidden; background: {NAVY}">'
-                     + photo_img(n, prefix, 'display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover')
-                     + f'<span style="position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 10px; background: rgba(15,27,45,0.88); color: #FFFFFF; font: 600 14px Inter, sans-serif; padding: 9px 14px 9px 10px; border-radius: 999px">'
-                     f'<span style="width: 26px; height: 26px; border-radius: 50%; background: {ORANGE}; display: inline-flex; align-items: center; justify-content: center">'
-                     f'<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4v16l13-8z"></path></svg></span>Watch the video</span></button>'
-                     f'<div id="vm-{n}" class="video-modal" role="dialog" aria-modal="true" aria-label="{sec["label"]}" '
-                     f'style="display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(15,27,45,0.88); align-items: center; justify-content: center; padding: 20px">'
-                     f'<div style="position: relative; width: min(360px, 100%)">'
-                     f'<button type="button" data-video-close aria-label="Close video" style="position: absolute; top: -48px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #FFFFFF; color: {NAVY}; font: 600 22px Inter, sans-serif; cursor: pointer">&#215;</button>'
-                     f'<video src="{prefix}{sec["src"]}" poster="{prefix}{sec["poster"]}" controls playsinline preload="none" '
-                     f'style="display: block; width: 100%; max-height: 80vh; aspect-ratio: 9 / 16; border-radius: 16px; background: #000"></video></div></div>')
+            frame = video_photo(sec['photo'], prefix + sec['src'], prefix + sec['poster'], sec['label'], prefix)
         else:
             frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 280)
         seen = checklist(sec['seen']) if sec.get('seen') else ''
@@ -831,13 +834,13 @@ def work_card(media, title, text, link_href, link_text):
 
 
 def home_work_block():
-    bath = work_card(before_after('assets/work/bathroom-before.jpg', 'assets/work/bathroom-after.jpg', BATH_BEFORE_ALT, BATH_AFTER_ALT, 560),
+    bath = work_card(before_after('assets/work/bathroom-before.jpg', 'assets/work/bathroom-after.jpg', BATH_BEFORE_ALT, BATH_AFTER_ALT, 2000),
                      'Bathroom refit', 'A water-damaged vanity unit swapped for a new gloss grey unit, with a new basin, tap and back-to-wall toilet. Drag the slider to compare.',
-                     'services/bathroom-renovations/', 'About bathroom renovations').replace('FLEX', '1.3 1 420px')
-    boiler = work_card(video_frame('assets/work/boiler-install.mp4', 'assets/work/boiler-install-poster.jpg',
-                                   'Video of a recent Baxi boiler installation by Flowrate', 310),
-                       'New Baxi boiler', 'Neat copper pipework and a magnetic filter to keep the system free of sludge.',
-                       'services/boiler-installation/', 'About boiler installation').replace('FLEX', '1 1 300px')
+                     'services/bathroom-renovations/', 'About bathroom renovations').replace('FLEX', '1 1 380px')
+    boiler = work_card(video_photo(87, 'assets/work/boiler-install.mp4', 'assets/work/boiler-install-poster.jpg',
+                                   'Video of a recent Baxi boiler installation by Flowrate', '', '1 / 1'),
+                       'New Baxi boiler', 'Neat copper pipework and a magnetic filter to keep the system free of sludge. Tap the photo to watch the video.',
+                       'services/boiler-installation/', 'About boiler installation').replace('FLEX', '1 1 380px')
     links = {53: 'services/bathroom-renovations/', 64: 'services/general-plumbing/', 39: 'services/boiler-servicing/'}
     pairs = ''.join(work_card(pair_slider(b, a, '', 420), title, text + ' Drag to compare.', links[a], 'See this service')
                     .replace('FLEX', '1 1 280px') for b, a, title, text in PAIRS)
