@@ -279,11 +279,21 @@ def render_section(sec, prefix):
         slider = before_after(prefix + sec['before'], prefix + sec['after'], sec['alt_before'], sec['alt_after'], 520)
         return section(h2(sec['h2']) + '\n          ' + slider + '\n          ' + para(with_links(sec['text'], prefix)))
     if t == 'video':
-        frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 300)
+        frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 280)
+        seen = checklist(sec['seen']) if sec.get('seen') else ''
+        btn = 'display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 8px'
         return section(h2(sec['h2']) + f"""
-          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px">
-            {frame}
-            <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 14px">{para(with_links(sec['text'], prefix))}</div>
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: clamp(24px, 3vw, 40px); background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 20px; padding: clamp(18px, 2.4vw, 28px)">
+            <div style="flex: 0 1 280px; margin: 0 auto">{frame}</div>
+            <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding-top: 6px">
+              <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {TEAL}">{sec.get('eyebrow', 'Recent job')}</span>
+              {para(with_links(sec['text'], prefix))}
+              {seen}
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px">
+                <a href="{PHONE_TEL}" style="{btn}; background: {ORANGE}; color: #FFFFFF">{icon(P_PHONE, '#FFFFFF', 16)}Call {PHONE_DISPLAY}</a>
+                <a href="{WA}" target="_blank" rel="noopener" style="{btn}; background: #FFFFFF; border: 1px solid #D0D5DD; color: #101828">{icon(P_WA, TEAL, 16)}WhatsApp a photo of your boiler</a>
+              </div>
+            </div>
           </div>""")
     if t == 'callout':
         return callout(with_links(sec['text'], prefix), sec.get('tone', 'info'))
