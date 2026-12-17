@@ -1,0 +1,218 @@
+{
+"boiler-magnetic-filter": [
+825,
+1100
+],
+"heating-sludge": [
+825,
+1100
+],
+"basin-tap": [
+825,
+1100
+],
+"bathroom-led-mirror": [
+1100,
+825
+],
+"bathroom-towel-rail": [
+1100,
+825
+],
+"towel-radiator-black": [
+825,
+1100
+],
+"bathroom-walk-in-shower": [
+825,
+1100
+],
+"bathroom-vanity-toilet": [
+1100,
+825
+],
+"bathroom-shower-cabinet": [
+825,
+1100
+],
+"bathroom-electric-shower": [
+825,
+1100
+],
+"bathroom-countertop-basin": [
+1100,
+825
+],
+"radiator-fitting": [
+619,
+1100
+],
+"vertical-radiator-white": [
+825,
+1100
+],
+"gas-hob-fitting": [
+825,
+1100
+],
+"gas-hob-connecting": [
+825,
+1100
+],
+"gas-hob-new": [
+825,
+1100
+],
+"shower-fitting": [
+825,
+1100
+],
+"bathroom-basin-tap": [
+1100,
+825
+],
+"range-cooker": [
+825,
+1100
+],
+"gas-cooker": [
+580,
+1100
+],
+"gas-pipework": [
+825,
+1100
+],
+"vertical-radiator-fitting": [
+825,
+1100
+],
+"radiator-install": [
+825,
+1100
+],
+"kitchen-hob-hood": [
+825,
+1100
+],
+"heat-exchanger-before": [
+825,
+1100
+],
+"heat-exchanger-after": [
+825,
+1100
+],
+"boiler-servicing": [
+825,
+1100
+],
+"power-flush": [
+825,
+1100
+],
+"shower-before": [
+825,
+1100
+],
+"shower-enclosure-fitting": [
+825,
+1100
+],
+"shower-after": [
+825,
+1100
+],
+"towel-rail-fitting": [
+825,
+1100
+],
+"towel-rail-chrome": [
+825,
+1100
+],
+"sink-plumbing": [
+825,
+1100
+],
+"sink-waste-pipework": [
+1100,
+825
+],
+"utility-before": [
+1100,
+825
+],
+"utility-sink": [
+825,
+1100
+],
+"utility-after": [
+1100,
+825
+],
+"outside-tap-fitting": [
+825,
+1100
+],
+"outside-tap": [
+825,
+1100
+],
+"under-sink-pipework": [
+1100,
+825
+],
+"electric-shower": [
+825,
+1100
+],
+"boiler-pipework": [
+719,
+1100
+],
+"cloakroom": [
+681,
+1100
+],
+"boiler-repair": [
+825,
+1100
+],
+"bathroom-finished": [
+825,
+1100
+],
+"boiler-new-baxi": [
+825,
+1100
+],
+"gas-hob-lit": [
+1100,
+825
+],
+"kitchen-hob-oven": [
+825,
+1100
+],
+"boiler-install-work": [
+825,
+1100
+],
+"pipework-measuring": [
+825,
+1100
+],
+"engineer-testing": [
+825,
+1100
+],
+"boiler-install-finishing": [
+825,
+1100
+],
+"gas-hob-stainless": [
+1100,
+825
+]
+}

@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content_services import SERVICES, BY_SLUG, HEATING, PLUMBING  # noqa: E402
 from content_areas import AREA_PAGES, ALSO_COVERED  # noqa: E402
 from content_faqs import FAQ_GROUPS  # noqa: E402
+from content_photos import (PHOTOS, HOME_HERO, PAIRS, MEET_ENGINEER, HOME_GALLERY, SERVICE_PHOTOS,  # noqa: E402
+                            SERVICE_PAIRS, ABOUT_PHOTOS, GALLERY)
+PHOTO_SIZES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'photo_sizes.json')))
 
 REPO = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/flowrate-plumbing'
 HOME = open(os.path.join(REPO, 'index.html')).read()
@@ -23,7 +26,7 @@ GOOGLE = 'https://maps.google.com/?cid=4164767496502440447'
 AREAS = ['Telford', 'Wellington', 'Shifnal', 'Bridgnorth', 'Much Wenlock', 'Shrewsbury']
 
 # Pages that exist (path relative to site root, '' = home). Links to anything else fall back.
-BUILT = ({'', 'services/', 'areas/', 'about/', 'reviews/', 'faqs/', 'contact/'}
+BUILT = ({'', 'services/', 'areas/', 'about/', 'reviews/', 'faqs/', 'contact/', 'our-work/'}
          | {f'services/{s["slug"]}/' for s in SERVICES} | {f'areas/{a["slug"]}/' for a in AREA_PAGES})
 OTHER_PAGES = {'About': 'about/', 'FAQs': 'faqs/', 'Privacy policy': 'privacy-policy/', 'Cookie policy': 'cookie-policy/',
                'Terms': 'terms/', 'Sitemap': 'sitemap/', 'Reviews': 'reviews/', 'Contact': 'contact/'}
@@ -220,6 +223,36 @@ def video_frame(src, poster, label, max_w=320):
 
 
 
+
+def photo_src(n, prefix):
+    return f'{prefix}assets/work/photos/{PHOTOS[n][0]}.jpg'
+
+
+def photo_img(n, prefix, style='', eager=False):
+    w, h = PHOTO_SIZES[PHOTOS[n][0]]
+    return (f'<img src="{photo_src(n, prefix)}" alt="{PHOTOS[n][1]}" width="{w}" height="{h}"'
+            f'{"" if eager else " loading=\"lazy\""} style="{style}">')
+
+
+def photo_grid(nums, prefix, min_w=210, captions=True, ratio='3 / 4', cls='pgrid4'):
+    items = ''
+    for n in nums:
+        cap = (f'<figcaption style="font-size: 14px; line-height: 1.45; color: {MUTED}; padding: 10px 2px 0">{PHOTOS[n][1]}</figcaption>'
+               if captions else '')
+        items += (f'            <figure style="margin: 0"><a href="{photo_src(n, prefix)}" target="_blank" rel="noopener" '
+                  f'style="display: block; border-radius: 12px; overflow: hidden; background: #E7E5E0">'
+                  + photo_img(n, prefix, f'display: block; width: 100%; height: auto; aspect-ratio: {ratio}; object-fit: cover')
+                  + f'</a>{cap}</figure>\n')
+    return (f'<div class="{cls}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax({min_w}px, 1fr)); gap: 18px">\n'
+            f'{items}          </div>')
+
+
+def pair_slider(before, after, prefix, max_w=560):
+    return before_after(photo_src(before, prefix), photo_src(after, prefix),
+                        'Before: ' + PHOTOS[before][1][0].lower() + PHOTOS[before][1][1:],
+                        'After: ' + PHOTOS[after][1][0].lower() + PHOTOS[after][1][1:], max_w)
+
+
 P_SWAP = '<path d="M8 7l-4 5 4 5M16 7l4 5-4 5"></path>'
 
 
@@ -395,6 +428,11 @@ def build_service(s):
     hero = page_hero([('Home', prefix), ('Services', prefix + 'services/'), (s['name'], None)],
                      f'{group_label} · Telford &amp; Shropshire', s['h1'], s['lead'], s['whatsapp'])
     article = ''.join(render_section(sec, prefix) for sec in s['sections'])
+    for b, a, text in SERVICE_PAIRS.get(s['slug'], []):
+        article += section(h2('Before and after') + '\n          ' + pair_slider(b, a, prefix, 520) + '\n          ' + para(text + ' Drag the slider to compare.'))
+    if s['slug'] in SERVICE_PHOTOS:
+        article += section(h2('Recent work') + '\n          ' + photo_grid(SERVICE_PHOTOS[s['slug']], prefix, 150)
+                           + '\n          ' + para(f'See more on our <a href="{prefix}our-work/" style="color: {TEAL}; font-weight: 600">Our work</a> page.'))
     article += faq_block(s['faqs'], 'Common questions')
     main = f'''  <!-- Main content + sidebar -->
   <section style="padding: clamp(56px, 7vw, 96px) clamp(20px, 4vw, 64px)">
@@ -612,6 +650,7 @@ def build_about():
                ]))
                + section('\n          '.join([h2('Registered and insured'),
                                              para('All our gas work is carried out by a Gas Safe registered engineer, and we hold £1 million public liability insurance. You can check any gas engineer on the <a href="https://www.gassaferegister.co.uk" target="_blank" rel="noopener" style="color: ' + TEAL + '; font-weight: 600">Gas Safe Register</a>.')]))
+               + section(h2('At work') + '\n          ' + photo_grid(ABOUT_PHOTOS, prefix, 150))
                + section('\n          '.join([h2('Opening hours'),
                                              para('Monday to Friday, 9am to 5pm. Send a WhatsApp message at any time and we&#39;ll reply during working hours.')])))
     aside = service_sidebar(prefix)
@@ -771,6 +810,11 @@ def home_work_block():
                                    'Video of a recent Baxi boiler installation by Flowrate', 310),
                        'New Baxi boiler', 'Neat copper pipework and a magnetic filter to keep the system free of sludge.',
                        'services/boiler-installation/', 'About boiler installation').replace('FLEX', '1 1 300px')
+    links = {53: 'services/bathroom-renovations/', 64: 'services/general-plumbing/', 39: 'services/boiler-servicing/'}
+    pairs = ''.join(work_card(pair_slider(b, a, '', 420), title, text + ' Drag to compare.', links[a], 'See this service')
+                    .replace('FLEX', '1 1 280px') for b, a, title, text in PAIRS)
+    gallery = photo_grid(HOME_GALLERY, '', 140, captions=False, ratio='1 / 1', cls='pgrid6')
+    meet = photo_grid(MEET_ENGINEER, '', 150, captions=False)
     return f"""  <!-- Recent work -->
   <section id="work" style="background: #FFFFFF; border-top: 1px solid {BORDER}; padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 64px)">
     <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
@@ -783,10 +827,80 @@ def home_work_block():
       </div>
       <div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px">
 {bath}{boiler}      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px">
+{pairs}      </div>
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px">
+          <h3 style="margin: 0; {H}; font-weight: 600; font-size: 22px; color: {NAVY}">Bathrooms, kitchens, boilers and heating</h3>
+          <a href="our-work/" style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none">See all our work {icon('<path d="M5 12h14M13 6l6 6-6 6"></path>', TEAL, 16, 2.2)}</a>
+        </div>
+        {gallery}
+      </div>
+    </div>
+  </section>
+
+  <!-- Meet your engineer -->
+  <section style="padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+      <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; max-width: 460px">
+        <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {TEAL}">Meet your engineer</span>
+        <h2 style="margin: 0; {H}; font-weight: 600; font-size: clamp(30px, 3.2vw, 42px); line-height: 1.15; letter-spacing: -0.02em; color: {NAVY}">The person you speak to is the person who turns up</h2>
+        <p style="margin: 0; font-size: 16.5px; line-height: 1.7; color: {MUTED}">No call centre and no subcontractors you&#39;ve never met. Every job is quoted, carried out and explained by the same Gas Safe registered engineer.</p>
+        <a href="about/" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none">About Flowrate {icon('<path d="M5 12h14M13 6l6 6-6 6"></path>', TEAL, 16, 2.2)}</a>
+      </div>
+      <div style="flex: 2 1 520px; min-width: 0">
+        {meet}
+      </div>
     </div>
   </section>
 
 """
+
+
+HERO_START = ('      <!-- Right: home heating illustration -->', '      <!-- Right: hero photo -->')
+HERO_END = '    </div>\n  </section>\n\n  <!-- Trust strip -->'
+
+
+def hero_photo_block():
+    stars = ''.join('<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#F5A524"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"></path></svg>' for _ in range(5))
+    chip = 'position: absolute; background: #FFFFFF; border-radius: 12px; padding: 12px 16px; box-shadow: 0 10px 28px rgba(15,27,45,0.16); color: #0F1B2D'
+    img = photo_img(HOME_HERO, '', 'display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%', eager=True)
+    return f"""      <!-- Right: hero photo -->
+      <div style="flex: 1 1 420px; min-width: 0; display: flex; justify-content: center">
+        <div style="position: relative; width: 100%; max-width: 500px; aspect-ratio: 4 / 5">
+          <div style="position: absolute; inset: 0; border-radius: 20px; overflow: hidden; background: #E7E5E0; box-shadow: 0 24px 56px rgba(15,27,45,0.18)">{img}</div>
+          <div style="{chip}; left: -14px; top: 28px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600">
+            <span style="width: 28px; height: 28px; border-radius: 50%; background: #E6F4F7; display: flex; align-items: center; justify-content: center">{icon('<path d="M20 6 9 17l-5-5"></path>', TEAL, 16, 2.6)}</span>
+            Gas Safe registered
+          </div>
+          <a href="{GOOGLE}" target="_blank" rel="noopener" style="{chip}; right: -14px; bottom: 28px; display: flex; flex-direction: column; gap: 4px; text-decoration: none">
+            <span role="img" aria-label="Rated 5 out of 5" style="display: inline-flex; gap: 2px">{stars}</span>
+            <span style="font-size: 14px; font-weight: 600">5.0 on Google · 10 reviews</span>
+          </a>
+        </div>
+      </div>
+"""
+
+
+def add_home_hero(h):
+    start = next(m for m in HERO_START if m in h)
+    i = h.index(start)
+    j = h.index(HERO_END, i)
+    return h[:i] + hero_photo_block() + h[j:]
+
+
+def add_our_work_links(h):
+    nav_old = '<a href="reviews/" style="color: #344054; text-decoration: none; padding: 12px 0">Reviews</a>'
+    nav_new = nav_old + '\n        <a href="our-work/" style="color: #344054; text-decoration: none; padding: 12px 0">Our work</a>'
+    if 'href="our-work/" style="color: #344054' not in h:
+        assert h.count(nav_old) == 1
+        h = h.replace(nav_old, nav_new)
+    foot_old = '<a href="reviews/" style="color: #AEB9C7; text-decoration: none; font-size: 14.5px">Reviews</a>'
+    foot_new = foot_old + '\n          <a href="our-work/" style="color: #AEB9C7; text-decoration: none; font-size: 14.5px">Our work</a>'
+    if 'href="our-work/" style="color: #AEB9C7' not in h:
+        assert h.count(foot_old) == 1, h.count(foot_old)
+        h = h.replace(foot_old, foot_new)
+    return h
 
 
 def add_home_work(h):
@@ -798,6 +912,48 @@ def add_home_work(h):
     else:
         h = h.replace('  <!-- Reviews -->', block + '  <!-- Reviews -->', 1)
     return h
+
+
+def build_our_work():
+    prefix = '../'
+    hero = page_hero([('Home', prefix), ('Our work', None)], 'Our work', 'Our work around Telford &amp; Shropshire',
+                     'Photos from recent jobs: bathrooms, kitchens and gas hobs, boilers, radiators and everyday plumbing. Every job here was carried out by Flowrate.',
+                     'WhatsApp us')
+    pairs = ''.join(f"""        <div style="min-width: 0; display: flex; flex-direction: column; gap: 12px">
+          {pair_slider(b, a, prefix, 600)}
+          <h3 style="margin: 4px 0 0; {H}; font-weight: 600; font-size: 19px; color: {NAVY}">{title}</h3>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: {MUTED}">{text}</p>
+        </div>
+""" for b, a, title, text in PAIRS)
+    bath_pair = f"""        <div style="min-width: 0; display: flex; flex-direction: column; gap: 12px">
+          {before_after(prefix + 'assets/work/bathroom-before.jpg', prefix + 'assets/work/bathroom-after.jpg', BATH_BEFORE_ALT, BATH_AFTER_ALT, 600)}
+          <h3 style="margin: 4px 0 0; {H}; font-weight: 600; font-size: 19px; color: {NAVY}">Bathroom refit</h3>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: {MUTED}">A water-damaged vanity unit replaced with a new gloss grey unit, basin, tap and toilet.</p>
+        </div>
+"""
+    groups = ''.join(section(h2(title) + '\n          ' + photo_grid(nums, prefix, 160)) for title, nums in GALLERY)
+    main = f"""  <!-- Gallery -->
+  <section style="padding: clamp(56px, 7vw, 96px) clamp(20px, 4vw, 64px)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 72px">
+{section(h2('Before and after') + chr(10) + '          ' + para('Drag the sliders to compare.') + chr(10) + '      <div class="pgridba" style="display: grid; gap: 28px">' + chr(10) + bath_pair + pairs + '      </div>')}{groups}    </div>
+  </section>
+
+"""
+    write('our-work/index.html', wrap_page(head('Our Work | Bathrooms, Boilers &amp; Plumbing Photos | Flowrate Telford',
+                                                'Photos of recent Flowrate jobs around Telford and Shropshire: bathroom refits, gas hobs, boiler installations, radiators and plumbing.',
+                                                prefix, [{'@context': 'https://schema.org', **provider()}]),
+                                           prefix, hero, main))
+
+
+GRID_CSS = ('.pgrid4{grid-template-columns:repeat(4,minmax(0,1fr))!important}'
+            '.pgrid6{grid-template-columns:repeat(6,minmax(0,1fr))!important}'
+            '@media (max-width:900px){.pgrid6{grid-template-columns:repeat(3,minmax(0,1fr))!important}'
+            '.pgrid4{grid-template-columns:repeat(3,minmax(0,1fr))!important}}'
+            '.pgridba{grid-template-columns:repeat(4,minmax(0,1fr))!important}'
+            '@media (max-width:1100px){.pgridba{grid-template-columns:repeat(2,minmax(0,1fr))!important}}'
+            '@media (max-width:600px){.pgrid4,.pgrid6{grid-template-columns:repeat(2,minmax(0,1fr))!important}'
+            '.pgridba{grid-template-columns:minmax(0,1fr)!important}}\n')
+
 
 def patch_home():
     """Point the homepage's menu, footer and area list at the real pages and drop the legal links."""
@@ -815,7 +971,9 @@ def patch_home():
     marker = "Not sure if you're covered? Just ask.</p>"
     if marker in h and 'href="areas/" style="align-self' not in h:
         h = h.replace(marker, marker + f'\n        <a href="areas/" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: {TEAL}; text-decoration: none">See all areas we cover {icon("<path d=\"M5 12h14M13 6l6 6-6 6\"></path>", TEAL, 16, 2.2)}</a>', 1)
-    h = add_slider_script(add_home_work(h), 'index.html')
+    h = re.sub(r'\.pgrid4\{[^\n]*\n', '', h)  # drop an older copy of the grid rules
+    h = h.replace('</style>', GRID_CSS + '</style>', 1)
+    h = add_slider_script(add_home_work(add_home_hero(add_our_work_links(h))), 'index.html')
     HOME = h
     open(os.path.join(REPO, 'index.html'), 'w').write(h)
     WRITTEN.append('index.html')
@@ -840,6 +998,7 @@ if __name__ == '__main__':
     build_reviews()
     build_faqs()
     build_contact()
+    build_our_work()
     probs = check_all()
     print('pages written:', len(WRITTEN))
     for w in WRITTEN:
