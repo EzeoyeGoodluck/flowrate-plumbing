@@ -44,7 +44,7 @@ SERVICES = [
              'text': 'A new Baxi boiler we fitted recently, with neat copper pipework and a magnetic filter to keep the system free of sludge.',
              'src': 'assets/work/boiler-install.mp4', 'poster': 'assets/work/boiler-install-poster.jpg',
              'label': 'Video of a recent Baxi boiler installation by Flowrate',
-             'eyebrow': 'Recent job · Baxi boiler',
+             'eyebrow': 'Recent job · Baxi boiler', 'photo': 87,
              'seen': ['New Baxi boiler fitted and running', 'Copper pipework run neatly and clipped to the wall',
                       'Magnetic filter fitted to catch sludge', 'New flue connected at the top of the boiler']},
             {'type': 'steps', 'h2': 'How it works', 'steps': [

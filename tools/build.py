@@ -279,12 +279,27 @@ def render_section(sec, prefix):
         slider = before_after(prefix + sec['before'], prefix + sec['after'], sec['alt_before'], sec['alt_after'], 520)
         return section(h2(sec['h2']) + '\n          ' + slider + '\n          ' + para(with_links(sec['text'], prefix)))
     if t == 'video':
-        frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 280)
+        if sec.get('photo'):
+            n = sec['photo']
+            frame = (f'<button type="button" data-video-open="vm-{n}" aria-label="Play the video: {sec["label"]}" '
+                     f'style="position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: pointer; border-radius: 16px; overflow: hidden; background: {NAVY}">'
+                     + photo_img(n, prefix, 'display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover')
+                     + f'<span style="position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 10px; background: rgba(15,27,45,0.88); color: #FFFFFF; font: 600 14px Inter, sans-serif; padding: 9px 14px 9px 10px; border-radius: 999px">'
+                     f'<span style="width: 26px; height: 26px; border-radius: 50%; background: {ORANGE}; display: inline-flex; align-items: center; justify-content: center">'
+                     f'<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4v16l13-8z"></path></svg></span>Watch the video</span></button>'
+                     f'<div id="vm-{n}" class="video-modal" role="dialog" aria-modal="true" aria-label="{sec["label"]}" '
+                     f'style="display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(15,27,45,0.88); align-items: center; justify-content: center; padding: 20px">'
+                     f'<div style="position: relative; width: min(360px, 100%)">'
+                     f'<button type="button" data-video-close aria-label="Close video" style="position: absolute; top: -48px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #FFFFFF; color: {NAVY}; font: 600 22px Inter, sans-serif; cursor: pointer">&#215;</button>'
+                     f'<video src="{prefix}{sec["src"]}" poster="{prefix}{sec["poster"]}" controls playsinline preload="none" '
+                     f'style="display: block; width: 100%; max-height: 80vh; aspect-ratio: 9 / 16; border-radius: 16px; background: #000"></video></div></div>')
+        else:
+            frame = video_frame(prefix + sec['src'], prefix + sec['poster'], sec['label'], 280)
         seen = checklist(sec['seen']) if sec.get('seen') else ''
         btn = 'display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 8px'
         return section(h2(sec['h2']) + f"""
           <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: clamp(24px, 3vw, 40px); background: #FFFFFF; border: 1px solid {BORDER}; border-radius: 20px; padding: clamp(18px, 2.4vw, 28px)">
-            <div style="flex: 0 1 280px; margin: 0 auto">{frame}</div>
+            <div style="flex: 0 1 300px; margin: 0 auto; width: 100%; max-width: 300px">{frame}</div>
             <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding-top: 6px">
               <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {TEAL}">{sec.get('eyebrow', 'Recent job')}</span>
               {para(with_links(sec['text'], prefix))}
@@ -417,6 +432,9 @@ def add_slider_script(content, path):
     tag = f'<script src="{"../" * path.count("/")}assets/before-after.js" defer></script>'
     if 'class="ba-slider"' in content and 'before-after.js' not in content:
         content = content.replace('</body>', tag + '\n</body>', 1)
+    vtag = f'<script src="{"../" * path.count("/")}assets/video-modal.js" defer></script>'
+    if 'data-video-open=' in content and 'video-modal.js' not in content:
+        content = content.replace('</body>', vtag + '\n</body>', 1)
     return content
 
 
