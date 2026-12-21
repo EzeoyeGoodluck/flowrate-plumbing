@@ -747,19 +747,51 @@ def build_faqs():
                                        prefix, hero, main_with_sidebar(article, aside)))
 
 
+FORM_EMAIL = 'rishipatel1283@gmail.com'
+FORM_ENDPOINT = 'https://formsubmit.co/' + FORM_EMAIL
+FORM_AJAX = 'https://formsubmit.co/ajax/' + FORM_EMAIL
+
 CONTACT_JS = """<script>
 (function () {
   var form = document.getElementById('cb-form');
   var done = document.getElementById('cb-done');
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var d = new FormData(form);
+  var err = document.getElementById('cb-error');
+  var btn = document.getElementById('cb-send');
+  function waText(d) {
     var lines = ["Hi, I'd like a call back from Flowrate.",
       'Job: ' + d.get('job'), 'Name: ' + d.get('name'), 'Phone: ' + d.get('phone')];
     if (d.get('postcode')) lines.push('Postcode: ' + d.get('postcode'));
     if (d.get('message')) lines.push('Details: ' + d.get('message'));
-    window.open('https://wa.me/447982303749?text=' + encodeURIComponent(lines.join('\\n')), '_blank');
-    form.hidden = true; done.hidden = false;
+    return 'https://wa.me/447982303749?text=' + encodeURIComponent(lines.join('\\n'));
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    var d = new FormData(form);
+    if (d.get('_honey')) return;
+    var data = {};
+    d.forEach(function (v, k) { data[k] = v; });
+    err.hidden = true; btn.disabled = true; btn.textContent = 'Sending...';
+    fetch('""" + FORM_AJAX + """', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || String(res.j.success) !== 'true') throw new Error(res.j.message || 'failed');
+        form.hidden = true; done.hidden = false;
+      })
+      .catch(function (e) {
+        if (window.console) console.warn('Form send failed:', e);
+        document.getElementById('cb-wa-fallback').href = waText(d);
+        err.hidden = false;
+      })
+      .then(function () { btn.disabled = false; btn.textContent = 'Send request'; });
+  });
+  document.getElementById('cb-wa').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    window.open(waText(new FormData(form)), '_blank');
   });
   document.getElementById('cb-again').addEventListener('click', function () {
     form.reset(); done.hidden = true; form.hidden = false;
@@ -791,23 +823,30 @@ def build_contact():
         <h2 style="margin: 0 0 6px; {H}; font-weight: 600; font-size: 24px; color: {NAVY}">Contact details</h2>
 {ways(P_PHONE, 'Call', PHONE_DISPLAY, PHONE_TEL)}{ways(P_WA, 'WhatsApp', 'Send a message or photos', WA, True)}{ways('<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>', 'Opening hours', 'Monday – Friday, 9am – 5pm')}{ways('<path d="M12 22s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z"></path><circle cx="12" cy="10" r="2.5"></circle>', 'Based in', 'Telford, Shropshire · covering 20 miles')}{ways('<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"></path>', 'Google Business profile', 'Flowrate on Google Maps', GOOGLE, True)}      </div>
       <div style="flex: 1.3 1 440px; min-width: 0; background: #FFFFFF; border: 1px solid {BORDER}; border-top: 3px solid {ORANGE}; border-radius: 16px; padding: 28px 32px 32px">
-        <form id="cb-form" style="display: flex; flex-direction: column; gap: 16px; margin: 0">
+        <form id="cb-form" action="{FORM_ENDPOINT}" method="POST" style="display: flex; flex-direction: column; gap: 16px; margin: 0">
+          <input type="hidden" name="_subject" value="New call-back request from the Flowrate website">
+          <input type="hidden" name="_template" value="table">
+          <input type="hidden" name="_next" value="https://www.flowrateplumbingheating.co.uk/contact/">
+          <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <h2 style="margin: 0; {H}; font-weight: 600; font-size: 24px; color: {NAVY}">Request a call back</h2>
-            <p style="margin: 0; font-size: 15px; line-height: 1.55; color: {MUTED}">Fill this in and press send. WhatsApp will open with your details ready to send to us.</p>
+            <p style="margin: 0; font-size: 15px; line-height: 1.55; color: {MUTED}">Fill this in and we&#39;ll call you back during working hours, usually the same day.</p>
           </div>
           <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-job" style="{label}">What do you need?</label><select id="cb-job" name="job" style="{field}">{opts}</select></div>
           <div style="display: flex; flex-wrap: wrap; gap: 14px">
             <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px"><label for="cb-name" style="{label}">Name</label><input id="cb-name" name="name" type="text" autocomplete="name" required style="{field}"></div>
             <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px"><label for="cb-phone" style="{label}">Phone</label><input id="cb-phone" name="phone" type="tel" autocomplete="tel" required style="{field}"></div>
           </div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-email" style="{label}">Email <span style="font-weight: 400; color: #6B7280">(optional)</span></label><input id="cb-email" name="email" type="email" autocomplete="email" style="{field}"></div>
           <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-postcode" style="{label}">Postcode</label><input id="cb-postcode" name="postcode" type="text" autocomplete="postal-code" style="{field}"></div>
           <div style="display: flex; flex-direction: column; gap: 6px"><label for="cb-msg" style="{label}">Details <span style="font-weight: 400; color: #6B7280">(optional)</span></label><textarea id="cb-msg" name="message" rows="4" style="{field}; resize: vertical"></textarea></div>
-          <button type="submit" class="btn" style="font: inherit; font-size: 16px; font-weight: 600; color: #FFFFFF; background: {ORANGE}; border: 0; border-radius: 8px; padding: 16px 24px; cursor: pointer">Send via WhatsApp</button>
+          <button type="submit" id="cb-send" class="btn" style="font: inherit; font-size: 16px; font-weight: 600; color: #FFFFFF; background: {ORANGE}; border: 0; border-radius: 8px; padding: 16px 24px; cursor: pointer">Send request</button>
+          <p style="margin: 0; font-size: 14px; color: {MUTED}; text-align: center">Prefer WhatsApp? <a href="{WA}" id="cb-wa" target="_blank" rel="noopener" style="color: {TEAL}; font-weight: 600">Send these details on WhatsApp instead</a></p>
+          <p id="cb-error" hidden role="alert" style="margin: 0; font-size: 15px; line-height: 1.55; color: #B42318; background: #FEF3F2; border: 1px solid #FECDCA; border-radius: 8px; padding: 12px 14px">Sorry, that didn&#39;t send. Please call <a href="{PHONE_TEL}" style="color: #B42318; font-weight: 600">{PHONE_DISPLAY}</a> or <a href="{WA}" id="cb-wa-fallback" target="_blank" rel="noopener" style="color: #B42318; font-weight: 600">send it on WhatsApp</a>.</p>
         </form>
         <div id="cb-done" hidden style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px 0">
           <h2 style="margin: 0; {H}; font-weight: 600; font-size: 24px; color: {NAVY}">Thank you</h2>
-          <p style="margin: 0; font-size: 16px; line-height: 1.6; color: {MUTED}">Press send in WhatsApp and we&#39;ll call you back during working hours. For anything urgent, call <a href="{PHONE_TEL}" style="color: {NAVY}; font-weight: 600">{PHONE_DISPLAY}</a>.</p>
+          <p style="margin: 0; font-size: 16px; line-height: 1.6; color: {MUTED}">We&#39;ve got your details and will call you back during working hours. For anything urgent, call <a href="{PHONE_TEL}" style="color: {NAVY}; font-weight: 600">{PHONE_DISPLAY}</a>.</p>
           <button type="button" id="cb-again" style="font: inherit; font-size: 15px; font-weight: 600; color: {NAVY}; background: #FFFFFF; border: 1px solid #D0D5DD; border-radius: 8px; padding: 11px 18px; cursor: pointer">Start again</button>
         </div>
       </div>
